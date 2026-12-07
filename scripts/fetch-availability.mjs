@@ -111,6 +111,14 @@ async function fetchLive(config) {
   const resources = await getAll(token, '/resources', { type: 'meeting_room' });
   console.log(`OfficeRnD meeting rooms found: ${resources.length}`);
   if (DEBUG_FIELDS && resources[0]) console.log('Room fields:', Object.keys(resources[0]).join(', '));
+  if (DEBUG_FIELDS) {
+    // Room names and how combined rooms are linked. No booking or member data.
+    const nameOf = new Map(resources.map((r) => [idOf(r), r.name]));
+    for (const r of resources) {
+      const parents = (Array.isArray(r.parents) ? r.parents : []).map((p) => nameOf.get(idOf(p)) ?? `(unknown ${typeof p})`);
+      console.log(`Room "${r.name}": parents [${parents.join(', ')}]`);
+    }
+  }
 
   // Match OfficeRnD rooms to config/rooms.json by name.
   const byName = new Map(resources.map((r) => [norm(r.name), r]));
