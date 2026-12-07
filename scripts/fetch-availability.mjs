@@ -125,6 +125,9 @@ async function fetchLive(config) {
   } else {
     rooms = resources.map((r) => ({ id: idOf(r), name: r.name, capacity: null }));
   }
+  if (rooms.length < config.rooms.length || DEBUG_FIELDS) {
+    console.log(`Meeting room names in OfficeRnD: ${resources.map((r) => `"${r.name}"`).join(', ')}`);
+  }
   if (!rooms.length) throw new Error('No rooms to show: check the names in config/rooms.json.');
 
   const from = new Date(Date.now() - 24 * 3600e3);
