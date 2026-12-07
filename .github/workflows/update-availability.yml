@@ -1,0 +1,56 @@
+name: Update room availability
+
+on:
+  schedule:
+    # Every 10 minutes, offset from the start of the hour when GitHub is busiest.
+    - cron: "7-59/10 * * * *"
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Fetch availability from OfficeRnD
+        env:
+          OFFICERND_CLIENT_ID: ${{ secrets.OFFICERND_CLIENT_ID }}
+          OFFICERND_CLIENT_SECRET: ${{ secrets.OFFICERND_CLIENT_SECRET }}
+          OFFICERND_ORG_SLUG: ${{ vars.OFFICERND_ORG_SLUG }}
+          OFFICERND_API_HOST: ${{ vars.OFFICERND_API_HOST }}
+          HORIZON_DAYS: ${{ vars.HORIZON_DAYS }}
+          DEMO_MODE: ${{ vars.DEMO_MODE }}
+          DEBUG_FIELDS: ${{ vars.DEBUG_FIELDS }}
+        run: node scripts/fetch-availability.mjs
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,15 @@
+{
+  "_note": "Rooms shown on the website, in this order. 'name' must match the meeting room's name in OfficeRnD (capital letters and accents do not matter). Remove a line to hide that room. Capacities are taken from humanityhub.org/book-meeting-rooms on 7 December 2026: check them before going live.",
+  "timezone": "Europe/Amsterdam",
+  "rooms": [
+    { "name": "Hub Café", "capacity": 130 },
+    { "name": "Forest", "capacity": 110 },
+    { "name": "Maple", "capacity": 80 },
+    { "name": "Willow", "capacity": 35 },
+    { "name": "Baobab", "capacity": 12 },
+    { "name": "Magnolia", "capacity": 12 },
+    { "name": "Poplar", "capacity": 10 },
+    { "name": "Eucalyptus", "capacity": 8 },
+    { "name": "Jacaranda", "capacity": 5 }
+  ]
+}

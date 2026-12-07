@@ -1,0 +1,63 @@
+/* The Hague Humanity Hub: meeting room availability. Colours from the THHH design system. */
+.thhh-ra {
+  --thhh-ra-navy: #17345e;
+  --thhh-ra-muted: #516786;
+  --thhh-ra-free: #ecf6ed;
+  --thhh-ra-busy: #17345e;
+  --thhh-ra-past: rgba(23, 52, 94, .08);
+  --thhh-ra-line: rgba(23, 52, 94, .14);
+  --thhh-ra-now: #a79fc8;
+  --thhh-ra-focus: #e4dc4b;
+  --thhh-ra-room-w: 150px;
+  font-family: inherit;
+  color: var(--thhh-ra-navy);
+  margin: 0 0 1.5rem;
+}
+.thhh-ra *, .thhh-ra *::before, .thhh-ra *::after { box-sizing: border-box; }
+
+.thhh-ra__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1.5rem; margin-bottom: 1rem; }
+.thhh-ra__title { margin: 0; font-size: 1.35rem; line-height: 1.25; font-weight: 700; color: inherit; }
+.thhh-ra__nav { display: flex; align-items: center; gap: .5rem; }
+.thhh-ra__day { margin: 0; min-width: 15.5em; text-align: center; font-weight: 700; font-size: 1rem; }
+.thhh-ra__btn {
+  width: 2.25rem; height: 2.25rem; border-radius: 999px; border: 1px solid rgba(23, 52, 94, .28);
+  background: #fff; color: var(--thhh-ra-navy); font-size: 1.35rem; line-height: 1; cursor: pointer; padding: 0;
+}
+.thhh-ra__btn:hover:not(:disabled) { background: var(--thhh-ra-free); }
+.thhh-ra__btn:focus-visible { outline: 3px solid var(--thhh-ra-focus); outline-offset: 2px; }
+.thhh-ra__btn:disabled { opacity: .35; cursor: default; }
+
+.thhh-ra__scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.thhh-ra__grid { min-width: 760px; }
+.thhh-ra__row { display: flex; align-items: stretch; }
+.thhh-ra__row + .thhh-ra__row { margin-top: 6px; }
+.thhh-ra__room {
+  flex: 0 0 var(--thhh-ra-room-w); padding: .35rem .75rem .35rem 0; display: flex; flex-direction: column; justify-content: center;
+  position: sticky; left: 0; background: #fff; z-index: 2;
+}
+.thhh-ra__room-name { font-weight: 700; font-size: .95rem; line-height: 1.2; }
+.thhh-ra__room-cap { font-size: .8rem; color: var(--thhh-ra-muted); line-height: 1.3; }
+.thhh-ra__track { position: relative; flex: 1 1 auto; min-height: 44px; background: var(--thhh-ra-free); border-radius: 6px; overflow: hidden; }
+.thhh-ra__row--hours .thhh-ra__track { background: none; min-height: 1.5rem; overflow: visible; }
+.thhh-ra__hour { position: absolute; top: 0; transform: translateX(-50%); font-size: .75rem; color: var(--thhh-ra-muted); white-space: nowrap; }
+.thhh-ra__hour:first-child { transform: none; }
+.thhh-ra__hour:last-child { transform: translateX(-100%); }
+.thhh-ra__gridline { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--thhh-ra-line); }
+.thhh-ra__past { position: absolute; top: 0; bottom: 0; left: 0; background: var(--thhh-ra-past); }
+.thhh-ra__busy { position: absolute; top: 6px; bottom: 6px; background: var(--thhh-ra-busy); border-radius: 4px; min-width: 3px; }
+.thhh-ra__now { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--thhh-ra-now); z-index: 1; }
+
+.thhh-ra__foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 1.5rem; margin-top: .9rem; font-size: .85rem; color: var(--thhh-ra-muted); }
+.thhh-ra__legend, .thhh-ra__meta { margin: 0; display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; }
+.thhh-ra__key { display: inline-block; width: 1.1rem; height: .8rem; border-radius: 3px; margin-left: .6rem; }
+.thhh-ra__key:first-child { margin-left: 0; }
+.thhh-ra__key--free { background: var(--thhh-ra-free); border: 1px solid var(--thhh-ra-line); }
+.thhh-ra__key--busy { background: var(--thhh-ra-busy); }
+.thhh-ra__key--past { background: var(--thhh-ra-free); box-shadow: inset 0 0 0 20px var(--thhh-ra-past); border: 1px solid var(--thhh-ra-line); }
+.thhh-ra__demo { color: #8a4b00; font-weight: 700; }
+
+@media (max-width: 600px) {
+  .thhh-ra { --thhh-ra-room-w: 112px; }
+  .thhh-ra__day { min-width: 0; flex: 1 1 auto; }
+  .thhh-ra__nav { width: 100%; justify-content: space-between; }
+}
