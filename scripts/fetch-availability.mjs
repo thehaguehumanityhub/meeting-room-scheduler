@@ -41,7 +41,11 @@ const norm = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').tri
 
 async function loadConfig() {
   const cfg = JSON.parse(await readFile(CONFIG_FILE, 'utf8'));
-  return { timezone: cfg.timezone || 'Europe/Amsterdam', rooms: Array.isArray(cfg.rooms) ? cfg.rooms : [] };
+  return {
+    timezone: cfg.timezone || 'Europe/Amsterdam',
+    rooms: Array.isArray(cfg.rooms) ? cfg.rooms : [],
+    combinedRooms: Array.isArray(cfg.combinedRooms) ? cfg.combinedRooms : [],
+  };
 }
 
 // ---------- OfficeRnD ----------
@@ -120,14 +124,48 @@ async function fetchLive(config) {
     }
   }
 
-  // Match OfficeRnD rooms to config/rooms.json by name.
   const byName = new Map(resources.map((r) => [norm(r.name), r]));
+  const nameOf = new Map(resources.map((r) => [idOf(r), r.name]));
+
+  // Combined rooms. A combined room (such as Forest = Maple + Baobab) is made of
+  // smaller rooms. A booking on any of them blocks every room that shares a part.
+  // Links come from OfficeRnD's "parents" field, plus any extra links declared in
+  // config/rooms.json under "combinedRooms".
+  const children = new Map();
+  const link = (parentId, childId) => {
+    if (!parentId || !childId || parentId === childId) return;
+    if (!children.has(parentId)) children.set(parentId, new Set());
+    children.get(parentId).add(childId);
+  };
+  for (const r of resources) for (const p of (Array.isArray(r.parents) ? r.parents : [])) link(idOf(p), idOf(r));
+  for (const c of config.combinedRooms) {
+    const parent = byName.get(norm(c.officernd));
+    if (!parent) { console.warn(`Combined room "${c.officernd}" not found in OfficeRnD: ignored.`); continue; }
+    for (const part of c.combines || []) {
+      const child = byName.get(norm(part));
+      if (!child) { console.warn(`Room "${part}" in combined room "${c.officernd}" not found in OfficeRnD: ignored.`); continue; }
+      link(idOf(parent), idOf(child));
+    }
+  }
+  const partsOf = (id, seen = new Set()) => {
+    if (seen.has(id)) return new Set();
+    seen.add(id);
+    const kids = children.get(id);
+    if (!kids || !kids.size) return new Set([id]);
+    const out = new Set();
+    for (const k of kids) for (const x of partsOf(k, seen)) out.add(x);
+    return out;
+  };
+  const parts = new Map(resources.map((r) => [idOf(r), partsOf(idOf(r))]));
+
+  // Rooms to show, matched to OfficeRnD by "officernd" (or by "name" if that is not given).
   let rooms;
   if (config.rooms.length) {
     rooms = [];
     for (const c of config.rooms) {
-      const r = byName.get(norm(c.name));
-      if (!r) { console.warn(`Room "${c.name}" from config/rooms.json not found in OfficeRnD: skipped.`); continue; }
+      const lookup = c.officernd || c.name;
+      const r = byName.get(norm(lookup));
+      if (!r) { console.warn(`Room "${lookup}" from config/rooms.json not found in OfficeRnD: skipped.`); continue; }
       rooms.push({ id: idOf(r), name: c.name, capacity: c.capacity ?? null });
     }
   } else {
@@ -137,29 +175,37 @@ async function fetchLive(config) {
     console.log(`Meeting room names in OfficeRnD: ${resources.map((r) => `"${r.name}"`).join(', ')}`);
   }
   if (!rooms.length) throw new Error('No rooms to show: check the names in config/rooms.json.');
+  for (const room of rooms) {
+    const blockers = resources.filter((r) => idOf(r) !== room.id && [...parts.get(idOf(r))].some((x) => parts.get(room.id).has(x)));
+    if (blockers.length) console.log(`"${room.name}" is also shown as booked when these are booked: ${blockers.map((r) => `"${r.name}"`).join(', ')}`);
+  }
 
+  // Bookings on every meeting room, because a booking on a combined room that is
+  // not shown on the website still blocks the rooms it is made of.
   const from = new Date(Date.now() - 24 * 3600e3);
   const to = new Date(Date.now() + HORIZON_DAYS * 24 * 3600e3);
   const occurrences = await getAll(token, '/bookings/occurrences', {
     seriesStart: from.toISOString(),
     seriesEnd: to.toISOString(),
     isCancelled: 'false',
-    'resource[$in]': rooms.map((r) => r.id).join(','),
+    'resource[$in]': resources.map((r) => idOf(r)).join(','),
   });
   console.log(`Booking occurrences received: ${occurrences.length}`);
   if (DEBUG_FIELDS && occurrences[0]) console.log('Booking fields:', Object.keys(occurrences[0]).join(', '));
 
-  const nameById = new Map(rooms.map((r) => [r.id, r.name]));
   const busy = [];
   let skipped = 0;
   for (const o of occurrences) {
     if (o.canceled || o.cancelled || o.isCancelled) continue;
-    const room = nameById.get(idOf(o.resource ?? o.resourceId));
+    const bookedParts = parts.get(idOf(o.resource ?? o.resourceId));
     const start = timeOf(o.start);
     const end = timeOf(o.end);
-    if (!room || !start || !end || isNaN(Date.parse(start)) || isNaN(Date.parse(end))) { skipped++; continue; }
-    // Only these three fields are kept.
-    busy.push({ room, start: new Date(start).toISOString(), end: new Date(end).toISOString() });
+    if (!bookedParts || !start || !end || isNaN(Date.parse(start)) || isNaN(Date.parse(end))) { skipped++; continue; }
+    for (const room of rooms) {
+      if (![...bookedParts].some((x) => parts.get(room.id).has(x))) continue;
+      // Only these three fields are kept.
+      busy.push({ room: room.name, start: new Date(start).toISOString(), end: new Date(end).toISOString() });
+    }
   }
   if (skipped) console.log(`Bookings skipped (other rooms or unreadable times): ${skipped}`);
   if (occurrences.length && !busy.length) {

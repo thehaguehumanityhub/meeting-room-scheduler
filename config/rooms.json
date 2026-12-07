@@ -1,9 +1,9 @@
 {
-  "_note": "Rooms shown on the website, in this order. 'name' must match the meeting room's name in OfficeRnD (capital letters and accents do not matter). Remove a line to hide that room. Capacities are taken from humanityhub.org/book-meeting-rooms on 7 December 2026: check them before going live.",
+  "_note": "Rooms shown on the website, in this order. 'name' is what visitors see; 'officernd' is the room's exact name in OfficeRnD (capital letters and accents do not matter). Remove a line to hide that room. Capacities are taken from humanityhub.org/book-meeting-rooms on 7 December 2026.",
   "timezone": "Europe/Amsterdam",
   "rooms": [
-    { "name": "Hub Café", "capacity": 130 },
-    { "name": "Forest", "capacity": 110 },
+    { "name": "Hub Café", "officernd": "Cafe (based on availability, request a quote)", "capacity": 130 },
+    { "name": "Forest", "officernd": "Forest (Maple + Baobab)", "capacity": 110 },
     { "name": "Maple", "capacity": 80 },
     { "name": "Willow", "capacity": 35 },
     { "name": "Baobab", "capacity": 12 },
@@ -11,5 +11,9 @@
     { "name": "Poplar", "capacity": 10 },
     { "name": "Eucalyptus", "capacity": 8 },
     { "name": "Jacaranda", "capacity": 5 }
+  ],
+  "_combinedNote": "Combined rooms that OfficeRnD does not link itself. A booking on the combined room blocks each room it is made of, and the other way round. Forest needs no entry here because OfficeRnD already links it to Maple and Baobab.",
+  "combinedRooms": [
+    { "officernd": "Maple + Magnolia + Willow", "combines": ["Maple", "Magnolia", "Willow"] }
   ]
 }
